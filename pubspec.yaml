@@ -1,0 +1,28 @@
+name: todo
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ^3.9.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_form_builder: ^10.2.0
+  form_builder_validators: ^11.2.0
+  get: ^4.7.2
+  intl: ^0.20.2
+  floor: ^1.4.2
+  shared_preferences: ^2.5.3
+  
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  floor_generator: ^1.4.2
+  build_runner: ^2.1.2
+
+flutter:
+  uses-material-design: true
