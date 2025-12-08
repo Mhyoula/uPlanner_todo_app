@@ -9,28 +9,65 @@ import 'package:todo/screens/home_screen.dart';
 import 'package:todo/screens/inscription_page.dart';
 import 'package:todo/screens/login_page.dart';
 import 'package:todo/screens/splash_screen.dart';
+import 'package:todo/screens/setting_app.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   initDb();
-  runApp(MainApp());
+  final settingsController = SettingsController();
+  await settingsController.load();
+  Get.put(settingsController, permanent: true);
+  runApp(MainApp(settingsController: settingsController));
 }
 
 class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+  final SettingsController settingsController;
+
+  MainApp({super.key, SettingsController? settingsController})
+    : settingsController = settingsController ?? Get.find<SettingsController>();
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: Get.key,
-      localizationsDelegates: const [
-        FormBuilderLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: const [Locale('en'), Locale('fr')],
-      home: const SplashScreen(),
+    final lightTheme = ThemeData(
+      primarySwatch: Colors.blue,
+      scaffoldBackgroundColor: Colors.white,
+      brightness: Brightness.light,
+      textTheme: ThemeData.light().textTheme,
+    );
+    final darkTheme = ThemeData(
+      primarySwatch: Colors.blue,
+      brightness: Brightness.dark,
+    );
+
+    return AnimatedBuilder(
+      animation: settingsController,
+      builder: (context, _) {
+        return GetMaterialApp(
+          debugShowCheckedModeBanner: false,
+          navigatorKey: Get.key,
+          localizationsDelegates: const [
+            FormBuilderLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('en'), Locale('fr')],
+          theme: lightTheme.copyWith(
+            textTheme: lightTheme.textTheme.apply(
+              fontSizeFactor: settingsController.textScale,
+            ),
+          ),
+          darkTheme: darkTheme.copyWith(
+            textTheme: darkTheme.textTheme.apply(
+              fontSizeFactor: settingsController.textScale,
+            ),
+          ),
+          themeMode: settingsController.isDarkMode
+              ? ThemeMode.dark
+              : ThemeMode.light,
+          home: const SplashScreen(),
+        );
+      },
     );
   }
 }

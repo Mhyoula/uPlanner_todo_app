@@ -1,6 +1,3 @@
-import 'dart:ffi' hide Size;
-import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_form_builder/flutter_form_builder.dart';
 
@@ -13,6 +10,8 @@ import 'package:todo/database/data.dart';
 import 'package:todo/entity/tache.dart';
 import 'package:todo/entity/subtache.dart';
 import 'package:todo/screens/login_page.dart';
+import 'package:todo/screens/profile_user.dart';
+import 'package:todo/screens/setting_app.dart';
 import 'package:todo/services/session.dart';
 import 'package:todo/widgets/uplanner_logo.dart';
 
@@ -30,7 +29,7 @@ class _HomeScreenState extends State<HomeScreen>
   int? _expandedTaskId;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-  bool _showTodayOnly = true;
+  String _activeFilter = 'today';
   String get _initial {
     final trimmed = widget.userName.trim();
     return trimmed.isNotEmpty ? trimmed[0].toUpperCase() : '?';
@@ -52,18 +51,21 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF5FB),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
-        toolbarHeight: 150,
+        toolbarHeight: 120,
         flexibleSpace: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 38, 16, 10),
-          decoration: const BoxDecoration(
+          padding: const EdgeInsets.fromLTRB(16, 40, 16, 12),
+          decoration: BoxDecoration(
             gradient: LinearGradient(
-              colors: [Color(0xFFEFF5FB), Color(0xFFDDEAFE)],
+              colors: isDark
+                  ? const [Color(0xFF121212), Color(0xFF1E1E1E)]
+                  : const [Colors.white, Colors.white],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -71,73 +73,83 @@ class _HomeScreenState extends State<HomeScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const UPlannerLogo(size: 40, showText: false),
-              const SizedBox(height: 12),
-              Text(
-                "Hello, ${widget.userName}",
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black87,
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 22,
+                    backgroundColor: const Color(0xFF3B82F6).withOpacity(0.18),
+                    child: Text(
+                      _initial,
+                      style: const TextStyle(
+                        color: Color(0xFF1C1F30),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Bonjour !",
+                        style: TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                        ),
+                  ),
+                  Text(
+                    widget.userName,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? Colors.white : Colors.black87,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              Stack(
+                children: [
+                  IconButton(
+                    onPressed: () async {
+                      await Session.clearUser();
+                      Get.offAll(() => const LoginPage());
+                    },
+                    icon: Icon(
+                      Icons.logout,
+                      color: isDark ? Colors.white70 : Colors.black54,
+                    ),
+                  ),
+                ],
+              ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              RichText(
+                text: const TextSpan(
+                  text: "Vous avez ",
+                  style: TextStyle(
+                    color: Colors.black87,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  children: [
+                    TextSpan(
+                      text: "des tâches",
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 4),
               const Text(
-                "Vous avez du boulot !",
-                style: TextStyle(fontSize: 13, color: Colors.black54),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.98),
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black12.withOpacity(0.05),
-                      blurRadius: 10,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  children: [
-                    const Icon(Icons.search, color: Colors.grey),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (value) {
-                          setState(() {
-                            _searchQuery = value;
-                          });
-                        },
-                        decoration: const InputDecoration(
-                          isCollapsed: true,
-                          border: InputBorder.none,
-                          hintText: "Chercher une tache",
-                          hintStyle: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (_searchQuery.isNotEmpty)
-                      GestureDetector(
-                        onTap: () {
-                          _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                          });
-                        },
-                        child: const Icon(Icons.clear, color: Colors.grey),
-                      )
-                    else
-                      const Icon(Icons.tune, color: Colors.grey),
-                  ],
-                ),
+                "Restons concentrés et terminons-les",
+                style: TextStyle(fontSize: 11, color: Colors.black54),
               ),
             ],
           ),
@@ -148,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen>
         shape: null,
         notchMargin: 0,
         elevation: 8,
-        color: Colors.white,
+        color:Colors.white,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Row(
@@ -193,21 +205,17 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
               IconButton(
-                icon: const Icon(
-                  Icons.notifications_none,
-                  color: Color(0xFF64748B),
-                ),
-                onPressed: () {},
+                icon: const Icon(Icons.person, color: Color(0xFF64748B)),
+                onPressed: () async {
+                  final email = await Session.loadEmail() ?? 'Non renseigné';
+                  Get.to(
+                    () => ProfileUser(userName: widget.userName, email: email),
+                  );
+                },
               ),
               IconButton(
-                icon: const Icon(
-                  Icons.settings_outlined,
-                  color: Color(0xFF64748B),
-                ),
-                onPressed: () async {
-                  await Session.clearUser();
-                  Get.offAll(() => const LoginPage());
-                },
+                icon: const Icon(Icons.settings, color: Color(0xFF64748B)),
+                onPressed: () => Get.to(() => const SettingApp()),
               ),
             ],
           ),
@@ -227,6 +235,7 @@ class _HomeScreenState extends State<HomeScreen>
             todayDay.day,
           );
           final nowIso = DateTime.now().toIso8601String();
+          final now = DateTime.now();
 
           if (snapshot.hasData) {
             final List<Tache> tasks =
@@ -239,7 +248,35 @@ class _HomeScreenState extends State<HomeScreen>
               return dateOnly == todayDateOnly;
             }).toList();
 
-            final List<Tache> baseTasks = _showTodayOnly ? todayTasks : tasks;
+            final List<Tache> scheduledTasks = tasks.where((t) {
+              final d = t.startDateParsed;
+              if (d == null) return false;
+              final dateOnly = DateTime(d.year, d.month, d.day);
+              return d.isAfter(now) && dateOnly != todayDateOnly;
+            }).toList();
+
+            final List<Tache> overdueTasks = tasks.where((t) {
+              final d = t.startDateParsed;
+              if (d == null) return false;
+              return d.isBefore(now);
+            }).toList();
+
+            List<Tache> baseTasks;
+            switch (_activeFilter) {
+              case 'scheduled':
+                baseTasks = scheduledTasks;
+                break;
+              case 'overdue':
+                baseTasks = overdueTasks;
+                break;
+              case 'all':
+                baseTasks = tasks;
+                break;
+              case 'today':
+              default:
+                baseTasks = todayTasks;
+                break;
+            }
 
             final List<Tache> filteredTasks = query.isEmpty
                 ? baseTasks
@@ -269,13 +306,19 @@ class _HomeScreenState extends State<HomeScreen>
                           widget.userName,
                         ),
                         initialData: 0,
-                        builder: (context, snap) => createBox(
-                          color: const Color(0xFFE5EDFF),
-                          title: "Aujourd'hui",
-                          value: (snap.data ?? 0).toString(),
-                          icon: Icons.access_time,
-                          width: boxWidth,
-                        ),
+                        builder: (context, snap) {
+                          final isSelected = _activeFilter == 'today';
+                          return createBox(
+                            color: const Color(0xFF4F8CFF),
+                            title: "Aujourd'hui",
+                            value: (snap.data ?? 0).toString(),
+                            icon: Icons.access_time,
+                            width: boxWidth,
+                            selected: isSelected,
+                            onTap: () =>
+                                setState(() => _activeFilter = 'today'),
+                          );
+                        },
                       ),
                       StreamBuilder<int?>(
                         stream: database?.tacheDao.countScheduled(
@@ -283,36 +326,53 @@ class _HomeScreenState extends State<HomeScreen>
                           widget.userName,
                         ),
                         initialData: 0,
-                        builder: (context, snap) => createBox(
-                          color: const Color(0xFFEAF2FF),
-                          title: "Prevues",
-                          value: (snap.data ?? 0).toString(),
-                          icon: Icons.schedule_outlined,
-                          width: boxWidth,
-                        ),
+                        builder: (context, snap) {
+                          final isSelected = _activeFilter == 'scheduled';
+                          return createBox(
+                            color: const Color(0xFF9CA3AF),
+                            title: "Prevues",
+                            value: (snap.data ?? 0).toString(),
+                            icon: Icons.schedule_outlined,
+                            width: boxWidth,
+                            selected: isSelected,
+                            onTap: () =>
+                                setState(() => _activeFilter = 'scheduled'),
+                          );
+                        },
                       ),
                       StreamBuilder(
                         stream: database?.tacheDao.countAll(widget.userName),
-                        builder: (context, snap) => createBox(
-                          color: const Color(0xFFF2F6FB),
-                          title: "Toutes",
-                          value: (snap.data ?? 0).toString(),
-                          icon: Icons.list_alt_outlined,
-                          width: boxWidth,
-                        ),
+                        builder: (context, snap) {
+                          final isSelected = _activeFilter == 'all';
+                          return createBox(
+                            color: const Color(0xFF34D399),
+                            title: "Toutes",
+                            value: (snap.data ?? 0).toString(),
+                            icon: Icons.list_alt_outlined,
+                            width: boxWidth,
+                            selected: isSelected,
+                            onTap: () => setState(() => _activeFilter = 'all'),
+                          );
+                        },
                       ),
                       StreamBuilder(
                         stream: database?.tacheDao.countOverdue(
                           nowIso,
                           widget.userName,
                         ),
-                        builder: (context, snap) => createBox(
-                          color: const Color(0xFFFBE9EC),
-                          title: "En retard",
-                          value: (snap.data ?? 0).toString(),
-                          icon: Icons.av_timer_outlined,
-                          width: boxWidth,
-                        ),
+                        builder: (context, snap) {
+                          final isSelected = _activeFilter == 'overdue';
+                          return createBox(
+                            color: const Color(0xFFEF4444),
+                            title: "En retard",
+                            value: (snap.data ?? 0).toString(),
+                            icon: Icons.av_timer_outlined,
+                            width: boxWidth,
+                            selected: isSelected,
+                            onTap: () =>
+                                setState(() => _activeFilter = 'overdue'),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -322,51 +382,36 @@ class _HomeScreenState extends State<HomeScreen>
                     horizontal: 8,
                     vertical: 6,
                   ),
-                  child: Row(
-                    children: [
-                      const Text(
-                        "Taches",
-                        style: TextStyle(color: Colors.black, fontSize: 14),
+                  child: const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      "Taches",
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const Spacer(),
-                      TextButton(
-                        onPressed: () => setState(() => _showTodayOnly = true),
-                        child: Text(
-                          "Aujourd'hui",
-                          style: TextStyle(
-                            color: _showTodayOnly
-                                ? Colors.blue
-                                : Colors.black54,
-                            fontWeight: _showTodayOnly
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => setState(() => _showTodayOnly = false),
-                        child: Text(
-                          "Toutes",
-                          style: TextStyle(
-                            color: !_showTodayOnly
-                                ? Colors.blue
-                                : Colors.black54,
-                            fontWeight: !_showTodayOnly
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
 
                 Expanded(
-                  child: ListView.builder(
-                    itemCount: filteredTasks.length,
-                    itemBuilder: (context, i) =>
-                        createCard(tache: filteredTasks[i]),
-                  ),
+                  child: filteredTasks.isEmpty
+                      ? const Center(
+                          child: Text(
+                            "Aucune tache",
+                            style: TextStyle(
+                              color: Colors.black54,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: filteredTasks.length,
+                          itemBuilder: (context, i) =>
+                              createCard(tache: filteredTasks[i]),
+                        ),
                 ),
               ],
             );
@@ -384,51 +429,96 @@ class _HomeScreenState extends State<HomeScreen>
     required String value,
     required IconData icon,
     double width = 140,
+    bool selected = false,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      width: width,
-      height: 72,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: color,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                height: 24,
-                width: 24,
+    bool isHovering = false;
+    bool isPressed = false;
+    return StatefulBuilder(
+      builder: (context, setLocal) {
+        return MouseRegion(
+          onEnter: (_) => setLocal(() => isHovering = true),
+          onExit: (_) => setLocal(() {
+            isHovering = false;
+            isPressed = false;
+          }),
+          child: GestureDetector(
+            onTap: onTap,
+            onTapDown: (_) => setLocal(() => isPressed = true),
+            onTapUp: (_) => setLocal(() => isPressed = false),
+            onTapCancel: () => setLocal(() => isPressed = false),
+            child: AnimatedScale(
+              scale: (isHovering || selected || isPressed) ? 1.03 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: width,
+                height: 80,
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.45),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    colors: [
+                      color.withOpacity(selected ? 0.2 : 0.16),
+                      Colors.white,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: color.withOpacity(
+                        (isHovering || selected || isPressed) ? 0.28 : 0.18,
+                      ),
+                      blurRadius: (isHovering || selected || isPressed)
+                          ? 16
+                          : 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: Icon(icon, size: 14, color: Colors.black87),
-              ),
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          height: 24,
+                          width: 24,
+                          decoration: BoxDecoration(
+                            color: color.withOpacity(0.25),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(icon, size: 13, color: color),
+                        ),
+                        Text(
+                          value,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ],
+                    ),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          const Spacer(),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Colors.black87,
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -471,7 +561,7 @@ class _HomeScreenState extends State<HomeScreen>
                 topRight: Radius.circular(20),
                 topLeft: Radius.circular(20),
               ),
-              color: Colors.white,
+              color: Theme.of(context).cardColor,
             ),
             child: FormBuilder(
               key: formKey,
@@ -559,7 +649,7 @@ class _HomeScreenState extends State<HomeScreen>
                 topRight: Radius.circular(20),
                 topLeft: Radius.circular(20),
               ),
-              color: Colors.white,
+              color: Theme.of(context).cardColor,
             ),
             child: FormBuilder(
               key: formKey,
@@ -641,7 +731,7 @@ class _HomeScreenState extends State<HomeScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text("Ajouter uen sous tache", style: TextStyle(fontSize: 14)),
+          title: Text("Ajouter une sous tache", style: TextStyle(fontSize: 14)),
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
@@ -672,6 +762,47 @@ class _HomeScreenState extends State<HomeScreen>
                 Navigator.of(context).pop();
               },
               child: Text("Ajouter"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void editSubtask(Subtache subtask) {
+    final controller = TextEditingController(text: subtask.nom);
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text(
+            "Modifier la sous-tâche",
+            style: TextStyle(fontSize: 14),
+          ),
+          content: TextField(
+            controller: controller,
+            decoration: const InputDecoration(
+              hintText: "Nom de la sous-tâche",
+              hintStyle: TextStyle(fontSize: 11),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text("Annuler"),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final text = controller.text.trim();
+                if (text.isNotEmpty) {
+                  await database?.subtacheDao.updateSubtask(
+                    Subtache(subtask.id, subtask.idTache, text, subtask.statut),
+                  );
+                  setState(() {});
+                }
+                Navigator.of(context).pop();
+              },
+              child: const Text("Modifier"),
             ),
           ],
         );
@@ -816,6 +947,41 @@ class _HomeScreenState extends State<HomeScreen>
                                           subtasks[i]!.nom,
                                           style: const TextStyle(fontSize: 13),
                                         ),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.edit_outlined,
+                                          size: 18,
+                                          color: Colors.blueAccent,
+                                        ),
+                                        tooltip: 'Modifier',
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
+                                        onPressed: () =>
+                                            editSubtask(subtasks[i]!),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                          size: 18,
+                                          color: Colors.redAccent,
+                                        ),
+                                        tooltip: 'Supprimer',
+                                        padding: EdgeInsets.zero,
+                                        constraints: const BoxConstraints(
+                                          minWidth: 32,
+                                          minHeight: 32,
+                                        ),
+                                        onPressed: () async {
+                                          final sub = subtasks[i]!;
+                                          await database
+                                              ?.subtacheDao
+                                              .deleteSubtask(sub);
+                                          setState(() {});
+                                        },
                                       ),
                                     ],
                                   ),
@@ -1153,12 +1319,14 @@ void _showTaskListSheet(BuildContext context, String userName) {
 
                         Color cardColor(Tache t) {
                           final now = DateTime.now();
-                          final isOverdue =
-                              (t.endDateParsed ?? now).isBefore(now) &&
-                              !t.statut;
-                          if (t.statut) return const Color(0xFFEFF5F0);
-                          if (isOverdue) return const Color(0xFFFDF3E8);
-                          return const Color(0xFFEAF3FF);
+                          final start = t.startDateParsed ?? now;
+                          final end = t.endDateParsed ?? start;
+                          final isOverdue = end.isBefore(now) && !t.statut;
+                          if (t.statut) return const Color(0xFFE8F7ED);
+                          if (isOverdue) return const Color(0xFFFBE7E0);
+                          if (start.isAfter(now))
+                            return const Color(0xFFE6F0FF);
+                          return const Color(0xFFFDF0E3);
                         }
 
                         return Column(
@@ -1221,9 +1389,9 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                               boxShadow: [
                                                 BoxShadow(
                                                   color: Colors.black12
-                                                      .withOpacity(0.05),
-                                                  blurRadius: 6,
-                                                  offset: const Offset(0, 3),
+                                                      .withOpacity(0.07),
+                                                  blurRadius: 10,
+                                                  offset: const Offset(0, 4),
                                                 ),
                                               ],
                                             ),
@@ -1240,7 +1408,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                       Text(
                                                         t.nom,
                                                         style: const TextStyle(
-                                                          fontSize: 15,
+                                                          fontSize: 16,
                                                           fontWeight:
                                                               FontWeight.w700,
                                                           color: Color(
@@ -1252,7 +1420,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                       Text(
                                                         timeLabel,
                                                         style: const TextStyle(
-                                                          fontSize: 12,
+                                                          fontSize: 13,
                                                           fontWeight:
                                                               FontWeight.w600,
                                                           color: Color(
@@ -1300,8 +1468,8 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                     Container(
                                                       padding:
                                                           const EdgeInsets.symmetric(
-                                                            horizontal: 8,
-                                                            vertical: 4,
+                                                            horizontal: 10,
+                                                            vertical: 5,
                                                           ),
                                                       decoration: BoxDecoration(
                                                         color: Colors.white
@@ -1316,7 +1484,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                             ? "Done"
                                                             : "Pending",
                                                         style: TextStyle(
-                                                          fontSize: 11,
+                                                          fontSize: 12,
                                                           fontWeight:
                                                               FontWeight.w600,
                                                           color: t.statut
