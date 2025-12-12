@@ -245,7 +245,7 @@ class _$TacheDao extends TacheDao {
     String userName,
   ) {
     return _queryAdapter.queryStream(
-        'SELECT COUNT(*) FROM Tache WHERE date(startDate) = date(?1) AND userName = ?2',
+        'SELECT COUNT(*) FROM Tache WHERE date(startDate) = date(?1) AND statut = 0 AND userName = ?2',
         mapper: (Map<String, Object?> row) => row.values.first as int,
         arguments: [today, userName],
         queryableName: 'Tache',
@@ -258,7 +258,7 @@ class _$TacheDao extends TacheDao {
     String userName,
   ) {
     return _queryAdapter.queryStream(
-        'SELECT COUNT(*) FROM Tache WHERE date(startDate) > date(?1) AND userName = ?2',
+        'SELECT COUNT(*) FROM Tache WHERE date(startDate) > date(?1) AND statut = 0 AND userName = ?2',
         mapper: (Map<String, Object?> row) => row.values.first as int,
         arguments: [today, userName],
         queryableName: 'Tache',
@@ -281,7 +281,7 @@ class _$TacheDao extends TacheDao {
   @override
   Stream<int?> countAll(String userName) {
     return _queryAdapter.queryStream(
-        'SELECT COUNT(*) FROM Tache WHERE userName = ?1',
+        'SELECT COUNT(*) FROM Tache WHERE statut = 0 AND userName = ?1',
         mapper: (Map<String, Object?> row) => row.values.first as int,
         arguments: [userName],
         queryableName: 'Tache',

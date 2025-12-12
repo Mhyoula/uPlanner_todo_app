@@ -16,16 +16,20 @@ abstract class TacheDao {
   @Query('SELECT * FROM Tache WHERE id = :id AND userName = :userName')
   Stream<Tache?> findTaskById(int id, String userName);
   
-  @Query('SELECT COUNT(*) FROM Tache WHERE date(startDate) = date(:today) AND userName = :userName')
+  @Query(
+    'SELECT COUNT(*) FROM Tache WHERE date(startDate) = date(:today) AND statut = 0 AND userName = :userName',
+  )
   Stream<int?> countToday(String today, String userName);
 
-  @Query('SELECT COUNT(*) FROM Tache WHERE date(startDate) > date(:today) AND userName = :userName')
+  @Query(
+    'SELECT COUNT(*) FROM Tache WHERE date(startDate) > date(:today) AND statut = 0 AND userName = :userName',
+  )
   Stream<int?> countScheduled(String today, String userName);
 
   @Query('SELECT COUNT(*) FROM Tache WHERE datetime(endDate) < datetime(:now) AND statut = 0 AND userName = :userName')
   Stream<int?> countOverdue(String now, String userName);
 
-  @Query('SELECT COUNT(*) FROM Tache WHERE userName = :userName')
+  @Query('SELECT COUNT(*) FROM Tache WHERE statut = 0 AND userName = :userName')
   Stream<int?> countAll(String userName);
 
 

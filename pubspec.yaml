@@ -21,8 +21,27 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_native_splash: ^2.4.1
+  flutter_launcher_icons: ^0.13.1
   floor_generator: ^1.4.2
   build_runner: ^2.1.2
 
 flutter:
   uses-material-design: true
+
+
+flutter_native_splash:
+  color: "#EFF5FB"
+  color_dark: "#121212"
+  android_12:
+    color: "#EFF5FB"
+    color_dark: "#121212"
+  android: true
+  ios: true
+  web: false
+  fullscreen: true
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app_icone.png"

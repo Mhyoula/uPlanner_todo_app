@@ -30,6 +30,21 @@ class _HomeScreenState extends State<HomeScreen>
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _activeFilter = 'today';
+  String get _filterTitle {
+    switch (_activeFilter) {
+      case 'scheduled':
+        return "Tâches prévues";
+      case 'overdue':
+        return "Tâches en retard";
+      case 'done':
+        return "Tâches terminées";
+      case 'all':
+        return "Tâches";
+      case 'today':
+      default:
+        return "Tâches du jour";
+    }
+  }
   String get _initial {
     final trimmed = widget.userName.trim();
     return trimmed.isNotEmpty ? trimmed[0].toUpperCase() : '?';
@@ -52,15 +67,18 @@ class _HomeScreenState extends State<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final media = MediaQuery.of(context);
+    final bottomPadding = media.padding.bottom;
+    final appBarHeight = media.padding.top + 120;
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         elevation: 0,
         backgroundColor: Colors.transparent,
-        toolbarHeight: 120,
+        toolbarHeight: appBarHeight,
         flexibleSpace: Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(16, 40, 16, 12),
+          padding: EdgeInsets.fromLTRB(16, media.padding.top + 8, 16, 12),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: isDark
@@ -227,6 +245,11 @@ class _HomeScreenState extends State<HomeScreen>
             const Stream<List<Tache>?>.empty(),
         initialData: const <Tache>[],
         builder: (context, snapshot) {
+          final data = snapshot.data;
+          if (data == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
           final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
           final todayDay = DateTime.now();
           final todayDateOnly = DateTime(
@@ -237,187 +260,212 @@ class _HomeScreenState extends State<HomeScreen>
           final nowIso = DateTime.now().toIso8601String();
           final now = DateTime.now();
 
-          if (snapshot.hasData) {
-            final List<Tache> tasks =
-                (snapshot.data as List?)?.cast<Tache>() ?? [];
-            final String query = _searchQuery.trim().toLowerCase();
-            final List<Tache> todayTasks = tasks.where((t) {
-              final d = t.startDateParsed;
-              if (d == null) return false;
-              final dateOnly = DateTime(d.year, d.month, d.day);
-              return dateOnly == todayDateOnly;
-            }).toList();
+          final List<Tache> tasks = (data as List?)?.cast<Tache>() ?? [];
+          final String query = _searchQuery.trim().toLowerCase();
+          final List<Tache> todayTasks = tasks.where((t) {
+            final d = t.startDateParsed;
+            if (d == null) return false;
+            final dateOnly = DateTime(d.year, d.month, d.day);
+            return dateOnly == todayDateOnly;
+          }).toList();
 
-            final List<Tache> scheduledTasks = tasks.where((t) {
-              final d = t.startDateParsed;
-              if (d == null) return false;
-              final dateOnly = DateTime(d.year, d.month, d.day);
-              return d.isAfter(now) && dateOnly != todayDateOnly;
-            }).toList();
+          final List<Tache> scheduledTasks = tasks.where((t) {
+            final d = t.startDateParsed;
+            if (d == null) return false;
+            final dateOnly = DateTime(d.year, d.month, d.day);
+            return d.isAfter(now) && dateOnly != todayDateOnly;
+          }).toList();
 
-            final List<Tache> overdueTasks = tasks.where((t) {
-              final d = t.startDateParsed;
-              if (d == null) return false;
-              return d.isBefore(now);
-            }).toList();
+          final List<Tache> overdueTasks = tasks.where((t) {
+            final d = t.startDateParsed;
+            if (d == null) return false;
+            return d.isBefore(now);
+          }).toList();
+          final List<Tache> completedTasks =
+              tasks.where((t) => t.statut == true).toList();
 
-            List<Tache> baseTasks;
-            switch (_activeFilter) {
-              case 'scheduled':
-                baseTasks = scheduledTasks;
-                break;
-              case 'overdue':
-                baseTasks = overdueTasks;
-                break;
-              case 'all':
-                baseTasks = tasks;
-                break;
-              case 'today':
-              default:
-                baseTasks = todayTasks;
-                break;
-            }
+          List<Tache> baseTasks;
+          switch (_activeFilter) {
+            case 'scheduled':
+              baseTasks = scheduledTasks;
+              break;
+            case 'overdue':
+              baseTasks = overdueTasks;
+              break;
+            case 'done':
+              baseTasks = completedTasks;
+              break;
+            case 'all':
+              baseTasks = tasks;
+              break;
+            case 'today':
+            default:
+              baseTasks = todayTasks;
+              break;
+          }
 
-            final List<Tache> filteredTasks = query.isEmpty
-                ? baseTasks
-                : baseTasks
-                      .where(
-                        (t) =>
-                            t.nom.toLowerCase().contains(query) ||
-                            t.description.toLowerCase().contains(query),
-                      )
-                      .toList();
-            final boxWidth = (MediaQuery.of(context).size.width - 44) / 2;
+          final List<Tache> filteredTasks = query.isEmpty
+              ? baseTasks
+              : baseTasks
+                    .where(
+                      (t) =>
+                          t.nom.toLowerCase().contains(query) ||
+                          t.description.toLowerCase().contains(query),
+                    )
+                    .toList();
+          final boxWidth = (MediaQuery.of(context).size.width - 44) / 2;
 
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 8,
-                  ),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    children: [
-                      StreamBuilder<int?>(
-                        stream: database?.tacheDao.countToday(
-                          today,
-                          widget.userName,
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(bottom: bottomPadding + 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 8,
+                    ),
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        StreamBuilder<int?>(
+                          stream: database?.tacheDao.countToday(
+                            today,
+                            widget.userName,
+                          ),
+                          initialData: 0,
+                          builder: (context, snap) {
+                            final isSelected = _activeFilter == 'today';
+                            return createBox(
+                              color: const Color(0xFF4F8CFF),
+                              title: "Aujourd'hui",
+                              value: (snap.data ?? 0).toString(),
+                              icon: Icons.access_time,
+                              width: boxWidth,
+                              selected: isSelected,
+                              onTap: () =>
+                                  setState(() => _activeFilter = 'today'),
+                            );
+                          },
                         ),
-                        initialData: 0,
-                        builder: (context, snap) {
-                          final isSelected = _activeFilter == 'today';
-                          return createBox(
-                            color: const Color(0xFF4F8CFF),
-                            title: "Aujourd'hui",
-                            value: (snap.data ?? 0).toString(),
-                            icon: Icons.access_time,
-                            width: boxWidth,
-                            selected: isSelected,
-                            onTap: () =>
-                                setState(() => _activeFilter = 'today'),
-                          );
-                        },
-                      ),
-                      StreamBuilder<int?>(
-                        stream: database?.tacheDao.countScheduled(
-                          today,
-                          widget.userName,
+                        StreamBuilder<int?>(
+                          stream: database?.tacheDao.countScheduled(
+                            today,
+                            widget.userName,
+                          ),
+                          initialData: 0,
+                          builder: (context, snap) {
+                            final isSelected = _activeFilter == 'scheduled';
+                            return createBox(
+                              color: const Color(0xFF9CA3AF),
+                              title: "Prevues",
+                              value: (snap.data ?? 0).toString(),
+                              icon: Icons.schedule_outlined,
+                              width: boxWidth,
+                              selected: isSelected,
+                              onTap: () =>
+                                  setState(() => _activeFilter = 'scheduled'),
+                            );
+                          },
                         ),
-                        initialData: 0,
-                        builder: (context, snap) {
-                          final isSelected = _activeFilter == 'scheduled';
-                          return createBox(
-                            color: const Color(0xFF9CA3AF),
-                            title: "Prevues",
-                            value: (snap.data ?? 0).toString(),
-                            icon: Icons.schedule_outlined,
-                            width: boxWidth,
-                            selected: isSelected,
-                            onTap: () =>
-                                setState(() => _activeFilter = 'scheduled'),
-                          );
-                        },
-                      ),
-                      StreamBuilder(
-                        stream: database?.tacheDao.countAll(widget.userName),
-                        builder: (context, snap) {
-                          final isSelected = _activeFilter == 'all';
-                          return createBox(
-                            color: const Color(0xFF34D399),
-                            title: "Toutes",
-                            value: (snap.data ?? 0).toString(),
-                            icon: Icons.list_alt_outlined,
-                            width: boxWidth,
-                            selected: isSelected,
-                            onTap: () => setState(() => _activeFilter = 'all'),
-                          );
-                        },
-                      ),
-                      StreamBuilder(
-                        stream: database?.tacheDao.countOverdue(
-                          nowIso,
-                          widget.userName,
+                        StreamBuilder(
+                          stream: database?.tacheDao.countAll(widget.userName),
+                          builder: (context, snap) {
+                            final isSelected = _activeFilter == 'all';
+                            return createBox(
+                              color: const Color(0xFF34D399),
+                              title: "Toutes",
+                              value: (snap.data ?? 0).toString(),
+                              icon: Icons.list_alt_outlined,
+                              width: boxWidth,
+                              selected: isSelected,
+                              onTap: () =>
+                                  setState(() => _activeFilter = 'all'),
+                            );
+                          },
                         ),
-                        builder: (context, snap) {
-                          final isSelected = _activeFilter == 'overdue';
-                          return createBox(
-                            color: const Color(0xFFEF4444),
-                            title: "En retard",
-                            value: (snap.data ?? 0).toString(),
-                            icon: Icons.av_timer_outlined,
-                            width: boxWidth,
-                            selected: isSelected,
-                            onTap: () =>
-                                setState(() => _activeFilter = 'overdue'),
-                          );
-                        },
-                      ),
-                    ],
+                        Builder(
+                          builder: (context) {
+                            final isSelected = _activeFilter == 'done';
+                            return createBox(
+                              color: const Color(0xFF22C55E),
+                              title: "Terminées",
+                              value: completedTasks.length.toString(),
+                              icon: Icons.check_circle_outline,
+                              width: boxWidth,
+                              selected: isSelected,
+                              onTap: () =>
+                                  setState(() => _activeFilter = 'done'),
+                            );
+                          },
+                        ),
+                        StreamBuilder(
+                          stream: database?.tacheDao.countOverdue(
+                            nowIso,
+                            widget.userName,
+                          ),
+                          builder: (context, snap) {
+                            final isSelected = _activeFilter == 'overdue';
+                            return createBox(
+                              color: const Color(0xFFF97316),
+                              title: "En retard",
+                              value: (snap.data ?? 0).toString(),
+                              icon: Icons.av_timer_outlined,
+                              width: boxWidth,
+                              selected: isSelected,
+                              onTap: () =>
+                                  setState(() => _activeFilter = 'overdue'),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 6,
-                  ),
-                  child: const Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      "Taches",
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 6,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        _filterTitle,
+                        style: const TextStyle(
+                          color: Colors.black,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                ),
-
-                Expanded(
-                  child: filteredTasks.isEmpty
-                      ? const Center(
-                          child: Text(
-                            "Aucune tache",
-                            style: TextStyle(
-                              color: Colors.black54,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
+                  if (filteredTasks.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 40),
+                      child: Center(
+                        child: Text(
+                          "Aucune tache",
+                          style: TextStyle(
+                            color: Colors.black54,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
                           ),
-                        )
-                      : ListView.builder(
-                          itemCount: filteredTasks.length,
-                          itemBuilder: (context, i) =>
-                              createCard(tache: filteredTasks[i]),
                         ),
-                ),
-              ],
-            );
-          } else {
-            return CircularProgressIndicator();
-          }
+                      ),
+                    )
+                  else
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: filteredTasks.length,
+                      itemBuilder: (context, i) =>
+                          createCard(tache: filteredTasks[i]),
+                    ),
+                ],
+              ),
+            ),
+          );
         },
       ),
     );
@@ -486,13 +534,13 @@ class _HomeScreenState extends State<HomeScreen>
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Container(
-                          height: 24,
-                          width: 24,
+                          height: 28,
+                          width: 28,
                           decoration: BoxDecoration(
-                            color: color.withOpacity(0.25),
-                            borderRadius: BorderRadius.circular(8),
+                            color: color.withOpacity(0.3),
+                            borderRadius: BorderRadius.circular(9),
                           ),
-                          child: Icon(icon, size: 13, color: color),
+                          child: Icon(icon, size: 16, color: color),
                         ),
                         Text(
                           value,
@@ -552,10 +600,13 @@ class _HomeScreenState extends State<HomeScreen>
     Get.bottomSheet(
       StatefulBuilder(
         builder: (BuildContext context, setState) {
+          final media = MediaQuery.of(context);
           return Container(
-            padding: EdgeInsets.all(12),
-            height: MediaQuery.of(context).size.height - 280,
-            width: MediaQuery.of(context).size.height,
+            padding: const EdgeInsets.all(12),
+            constraints: BoxConstraints(
+              maxHeight: media.size.height * 0.85,
+            ),
+            width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.only(
                 topRight: Radius.circular(20),
@@ -563,68 +614,72 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               color: Theme.of(context).cardColor,
             ),
-            child: FormBuilder(
-              key: formKey,
-              child: Column(
-                children: [
-                  Text(
-                    "Ajouter une tache",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(bottom: media.viewInsets.bottom + 12),
+              child: FormBuilder(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "Ajouter une tache",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
-                  ),
-                  createTextField(name: "id", labelText: "id de la tache"),
-                  createTextField(name: "nom", labelText: "nom de la tache"),
-                  createTextField(
-                    name: "description",
-                    labelText: "description de la tache",
-                  ),
-                  FormBuilderDateTimePicker(
-                    name: "startDate",
-                    inputType: InputType.both,
-                    initialValue: DateTime.now(),
-                    decoration: InputDecoration(
-                      labelText: "Date de debut",
-                      hintText: "Choisir la date et l'heure",
+                    createTextField(name: "id", labelText: "id de la tache"),
+                    createTextField(name: "nom", labelText: "nom de la tache"),
+                    createTextField(
+                      name: "description",
+                      labelText: "description de la tache",
                     ),
-                  ),
-                  FormBuilderDateTimePicker(
-                    name: "endDate",
-                    inputType: InputType.both,
-                    initialValue: DateTime.now(),
-                    decoration: InputDecoration(
-                      labelText: "Date de fin",
-                      hintText: "Choisir la date et l'heure",
+                    FormBuilderDateTimePicker(
+                      name: "startDate",
+                      inputType: InputType.both,
+                      initialValue: DateTime.now(),
+                      decoration: InputDecoration(
+                        labelText: "Date de debut",
+                        hintText: "Choisir la date et l'heure",
+                      ),
                     ),
-                  ),
-                  ElevatedButton(
-                    onPressed: () {
-                      formKey.currentState!.saveAndValidate();
-                      var value = formKey.currentState!.value;
-                      database?.tacheDao.createTache(
-                        Tache(
-                          null,
-                          widget.userName,
-                          value["nom"],
-                          false,
-                          value["startDate"].toString(),
-                          value["endDate"].toString(),
-                          value["description"],
-                        ),
-                      );
-                      print(value);
+                    FormBuilderDateTimePicker(
+                      name: "endDate",
+                      inputType: InputType.both,
+                      initialValue: DateTime.now(),
+                      decoration: InputDecoration(
+                        labelText: "Date de fin",
+                        hintText: "Choisir la date et l'heure",
+                      ),
+                    ),
+                    ElevatedButton(
+                      onPressed: () {
+                        formKey.currentState!.saveAndValidate();
+                        var value = formKey.currentState!.value;
+                        database?.tacheDao.createTache(
+                          Tache(
+                            null,
+                            widget.userName,
+                            value["nom"],
+                            false,
+                            value["startDate"].toString(),
+                            value["endDate"].toString(),
+                            value["description"],
+                          ),
+                        );
+                        print(value);
 
-                      formKey.currentState!.reset();
-                      this.setState(() {});
+                        formKey.currentState!.reset();
+                        this.setState(() {});
 
-                      Get.back();
+                        Get.back();
 
-                      print(formKey.currentState!.value);
-                    },
-                    child: Text("Ajouter"),
-                  ),
-                ],
+                        print(formKey.currentState!.value);
+                      },
+                      child: Text("Ajouter"),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -640,10 +695,13 @@ class _HomeScreenState extends State<HomeScreen>
     Get.bottomSheet(
       StatefulBuilder(
         builder: (BuildContext context, setState) {
+          final media = MediaQuery.of(context);
           return Container(
-            padding: EdgeInsets.all(15),
-            height: MediaQuery.of(context).size.height / 2,
-            width: MediaQuery.of(context).size.height,
+            padding: const EdgeInsets.all(15),
+            constraints: BoxConstraints(
+              maxHeight: media.size.height * 0.8,
+            ),
+            width: double.infinity,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.only(
                 topRight: Radius.circular(20),
@@ -651,71 +709,75 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               color: Theme.of(context).cardColor,
             ),
-            child: FormBuilder(
-              key: formKey,
-              child: Column(
-                children: [
-                  Text(
-                    "Modifier la tache",
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+            child: SingleChildScrollView(
+              padding: EdgeInsets.only(bottom: media.viewInsets.bottom + 12),
+              child: FormBuilder(
+                key: formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      "Modifier la tache",
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
                     ),
-                  ),
-                  createTextField(
-                    name: "nom",
-                    labelText: "nom de la tache",
-                    initialValue: tache.nom,
-                  ),
-                  createTextField(
-                    name: "description",
-                    labelText: "description de la tache",
-                    initialValue: tache.description,
-                  ),
-
-                  FormBuilderDateTimePicker(
-                    name: "startDate",
-                    inputType: InputType.both,
-                    initialValue: DateTime.tryParse(tache.startDate),
-                    decoration: InputDecoration(
-                      labelText: "Date de debut",
-                      hintText: "Choisir la date et l'heure",
+                    createTextField(
+                      name: "nom",
+                      labelText: "nom de la tache",
+                      initialValue: tache.nom,
                     ),
-                  ),
-
-                  FormBuilderDateTimePicker(
-                    name: "endDate",
-                    inputType: InputType.both,
-                    initialValue: DateTime.tryParse(tache.endDate),
-                    decoration: InputDecoration(
-                      labelText: "Date de fin",
-                      hintText: "Choisir la date et l'heure",
+                    createTextField(
+                      name: "description",
+                      labelText: "description de la tache",
+                      initialValue: tache.description,
                     ),
-                  ),
 
-                  ElevatedButton(
-                    onPressed: () {
-                      formKey.currentState!.saveAndValidate();
-                      var value = formKey.currentState!.value;
-                      database?.tacheDao.updateTache(
-                        Tache(
-                          tache.id,
-                          widget.userName,
-                          value['nom'],
-                          false,
-                          value['startDate'].toString(),
-                          value['endDate'].toString(),
-                          value['description'],
-                        ),
-                      );
-                      print(value);
-                      this.setState(() {});
-                      Get.back();
-                      print(formKey.currentState!.value);
-                    },
-                    child: Text("Modifier"),
-                  ),
-                ],
+                    FormBuilderDateTimePicker(
+                      name: "startDate",
+                      inputType: InputType.both,
+                      initialValue: DateTime.tryParse(tache.startDate),
+                      decoration: InputDecoration(
+                        labelText: "Date de debut",
+                        hintText: "Choisir la date et l'heure",
+                      ),
+                    ),
+
+                    FormBuilderDateTimePicker(
+                      name: "endDate",
+                      inputType: InputType.both,
+                      initialValue: DateTime.tryParse(tache.endDate),
+                      decoration: InputDecoration(
+                        labelText: "Date de fin",
+                        hintText: "Choisir la date et l'heure",
+                      ),
+                    ),
+
+                    ElevatedButton(
+                      onPressed: () {
+                        formKey.currentState!.saveAndValidate();
+                        var value = formKey.currentState!.value;
+                        database?.tacheDao.updateTache(
+                          Tache(
+                            tache.id,
+                            widget.userName,
+                            value['nom'],
+                            false,
+                            value['startDate'].toString(),
+                            value['endDate'].toString(),
+                            value['description'],
+                          ),
+                        );
+                        print(value);
+                        this.setState(() {});
+                        Get.back();
+                        print(formKey.currentState!.value);
+                      },
+                      child: Text("Modifier"),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -1032,114 +1094,119 @@ class _HomeScreenState extends State<HomeScreen>
                     updateTache(tache: tache);
                   } else if (value == 3) {
                     Get.bottomSheet(
-                      Container(
-                        padding: EdgeInsets.all(20),
-                        height: MediaQuery.of(context).size.height / 2,
-                        width: MediaQuery.of(context).size.height,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.only(
-                            topRight: Radius.circular(20),
-                            topLeft: Radius.circular(20),
+                      SingleChildScrollView(
+                        child: Container(
+                          padding: EdgeInsets.all(20),
+                          constraints: BoxConstraints(
+                            maxHeight:
+                                MediaQuery.of(context).size.height * 0.75,
                           ),
-                          color: Colors.white,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ListTile(
-                              title: Text(
-                                "Details sur la tache",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 15,
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.only(
+                              topRight: Radius.circular(20),
+                              topLeft: Radius.circular(20),
+                            ),
+                            color: Colors.white,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ListTile(
+                                title: Text(
+                                  "Details sur la tache",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  tache.nom,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.black,
+                                    fontSize: 12,
+                                  ),
                                 ),
                               ),
-                              subtitle: Text(
-                                tache.nom,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 12,
+                              const SizedBox(height: 8),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Container(
-                              width: double.infinity,
-                              padding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _InfoRow(
-                                    icon: Icons.calendar_today,
-                                    label: "Date de fin",
-                                    value: tache.dateFormatte,
-                                  ),
-                                  const SizedBox(height: 16),
-                                  _InfoRow(
-                                    icon: Icons.access_time,
-                                    label: "Temps",
-                                    value: tache.timeFormatte,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 18),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 14,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: Row(
-                                children: [
-                                  Icon(
-                                    Icons.notes,
-                                    size: 18,
-                                    color: Colors.grey.shade600,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          "Description",
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w600,
-                                            color: Colors.grey.shade700,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          tache.description,
-                                          style: const TextStyle(
-                                            color: Colors.black,
-                                            fontSize: 12,
-                                            height: 1.4,
-                                          ),
-                                        ),
-                                      ],
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    _InfoRow(
+                                      icon: Icons.calendar_today,
+                                      label: "Date de fin",
+                                      value: tache.dateFormatte,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 16),
+                                    _InfoRow(
+                                      icon: Icons.access_time,
+                                      label: "Temps",
+                                      value: tache.timeFormatte,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 18),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 14,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.notes,
+                                      size: 18,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            "Description",
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600,
+                                              color: Colors.grey.shade700,
+                                            ),
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            tache.description,
+                                            style: const TextStyle(
+                                              color: Colors.black,
+                                              fontSize: 12,
+                                              height: 1.4,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -1204,17 +1271,17 @@ void _showTaskListSheet(BuildContext context, String userName) {
                           icon: const Icon(
                             Icons.arrow_back_ios_new_rounded,
                             size: 16,
-                          ),
-                          onPressed: () => Navigator.of(ctx).pop(),
                         ),
-                        const SizedBox(width: 4),
-                        const Text(
-                          "Tasks",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        onPressed: () => Navigator.of(ctx).pop(),
+                      ),
+                      const SizedBox(width: 4),
+                      const Text(
+                        "Mes tâches",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
                         ),
+                      ),
                       ],
                     ),
                   ),
