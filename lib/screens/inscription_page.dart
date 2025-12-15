@@ -16,228 +16,295 @@ class RegisterPage extends StatefulWidget {
 
 class _RegisterPageState extends State<RegisterPage> {
   final formKey = GlobalKey<FormBuilderState>();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmController = TextEditingController();
+  final FocusNode _passwordFocus = FocusNode();
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _rememberMe = true;
 
   @override
+  void initState() {
+    super.initState();
+    _passwordFocus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmController.dispose();
+    _passwordFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const primary = Color(0xFF3B82F6);
     const darkText = Color(0xFF1C1F30);
+    final media = MediaQuery.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFFEFF5FB),
       body: Stack(
         children: [
           Positioned(
-            top: -120,
-            left: -60,
-            child: _circle(primary.withOpacity(0.12), 240),
+            top: -media.size.height * 0.16,
+            left: -media.size.width * 0.18,
+            child: _circle(primary.withOpacity(0.12), media.size.width * 0.7),
           ),
           Positioned(
-            bottom: -80,
-            right: -40,
-            child: _circle(const Color(0xFF9EC5FF).withOpacity(0.26), 220),
+            bottom: -media.size.height * 0.14,
+            right: -media.size.width * 0.16,
+            child: _circle(
+              const Color(0xFF9EC5FF).withOpacity(0.26),
+              media.size.width * 0.65,
+            ),
           ),
           SafeArea(
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 16,
-                ),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Column(
-                    children: [
-                      const SizedBox(height: 10),
-                      const UPlannerLogo(
-                        size: 68,
-                        showText: false,
-                        showFrame: false,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return Align(
+                  alignment: Alignment.topCenter,
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      18,
+                      16,
+                      18,
+                      media.viewInsets.bottom + 18,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: 460,
+                        minHeight:
+                            constraints.maxHeight - media.padding.vertical,
                       ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black12.withOpacity(0.04),
-                              blurRadius: 10,
-                              offset: const Offset(0, 6),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const SizedBox(height: 10),
+                          const UPlannerLogo(
+                            size: 68,
+                            showText: false,
+                            showFrame: false,
+                          ),
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black12.withOpacity(0.04),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const Text(
-                              "Créez un compte",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w800,
-                                color: darkText,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
-                              "Inscrivez vous pour gerer vos taches",
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Colors.black54,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            FormBuilder(
-                              key: formKey,
-                              child: Column(
-                                children: [
-                                  _textField(
-                                    icone: Icons.person_outline,
-                                    name: "name",
-                                    labelText: "Nom",
-                                    validator: FormBuilderValidators.required(),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                const Text(
+                                  "Créez un compte",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w800,
+                                    color: darkText,
                                   ),
-                                  const SizedBox(height: 10),
-                                  _textField(
-                                    icone: Icons.email_outlined,
-                                    name: "email",
-                                    labelText: "Email",
-                                    validator: FormBuilderValidators.compose([
-                                      FormBuilderValidators.required(),
-                                      FormBuilderValidators.email(),
-                                    ]),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  "Inscrivez vous pour gerer vos taches",
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.black54,
+                                    fontWeight: FontWeight.w500,
                                   ),
-                                  const SizedBox(height: 10),
-                                  _textField(
-                                    icone: Icons.lock_outline,
-                                    name: "password",
-                                    labelText: "Mot de passe",
-                                    validator: FormBuilderValidators.required(),
-                                    obscureText: _obscurePassword,
-                                    suffix: IconButton(
-                                      onPressed: () => setState(
-                                        () => _obscurePassword =
-                                            !_obscurePassword,
-                                      ),
-                                      icon: Icon(
-                                        _obscurePassword
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                        color: Colors.blueGrey,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  _textField(
-                                    icone: Icons.lock_outline,
-                                    name: "confirmPassword",
-                                    labelText: "Confirmer le mot de passe",
-                                    validator: FormBuilderValidators.required(),
-                                    obscureText: _obscureConfirm,
-                                    suffix: IconButton(
-                                      onPressed: () => setState(
-                                        () =>
-                                            _obscureConfirm = !_obscureConfirm,
-                                      ),
-                                      icon: Icon(
-                                        _obscureConfirm
-                                            ? Icons.visibility_off_outlined
-                                            : Icons.visibility_outlined,
-                                        color: Colors.blueGrey,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    mainAxisSize: MainAxisSize.max,
+                                ),
+                                const SizedBox(height: 10),
+                                FormBuilder(
+                                  key: formKey,
+                                  child: Column(
                                     children: [
-                                      Checkbox(
-                                        value: _rememberMe,
-                                        onChanged: (v) => setState(
-                                          () => _rememberMe = v ?? true,
-                                        ),
-                                        activeColor: primary,
-                                        checkColor: Colors.white,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            6,
+                                      _textField(
+                                        icone: Icons.person_outline,
+                                        name: "name",
+                                        labelText: "Nom",
+                                        validator:
+                                            FormBuilderValidators.required(),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _textField(
+                                        icone: Icons.email_outlined,
+                                        name: "email",
+                                        labelText: "Email",
+                                        validator:
+                                            FormBuilderValidators.compose([
+                                              FormBuilderValidators.required(),
+                                              FormBuilderValidators.email(),
+                                            ]),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _textField(
+                                        icone: Icons.lock_outline,
+                                        name: "password",
+                                        labelText: "Mot de passe",
+                                        controller: _passwordController,
+                                        focusNode: _passwordFocus,
+                                        validator: _validatePassword,
+                                        obscureText: _obscurePassword,
+                                        suffix: IconButton(
+                                          onPressed: () => setState(
+                                            () => _obscurePassword =
+                                                !_obscurePassword,
+                                          ),
+                                          icon: Icon(
+                                            _obscurePassword
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                            color: Colors.blueGrey,
                                           ),
                                         ),
-                                        visualDensity: VisualDensity.compact,
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
                                       ),
-                                      const Text(
-                                        "Se souvenir de moi",
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: Color(0xFF1C1F30),
-                                          fontWeight: FontWeight.w600,
+                                      const SizedBox(height: 4),
+                                      ValueListenableBuilder<TextEditingValue>(
+                                        valueListenable: _passwordController,
+                                        builder: (_, value, __) {
+                                          final strength = _passwordStrength(
+                                            value.text,
+                                          );
+                                          final shouldShow =
+                                              value.text.isNotEmpty &&
+                                              (_passwordFocus.hasFocus ||
+                                                  strength !=
+                                                      _PasswordStrength.strong);
+                                          if (!shouldShow) {
+                                            return const SizedBox.shrink();
+                                          }
+                                          return _PasswordStrengthIndicator(
+                                            strength: strength,
+                                            password: value.text,
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 10),
+                                      _textField(
+                                        icone: Icons.lock_outline,
+                                        name: "confirmPassword",
+                                        labelText: "Confirmer le mot de passe",
+                                        controller: _confirmController,
+                                        validator: _validateConfirmation,
+                                        obscureText: _obscureConfirm,
+                                        suffix: IconButton(
+                                          onPressed: () => setState(
+                                            () => _obscureConfirm =
+                                                !_obscureConfirm,
+                                          ),
+                                          icon: Icon(
+                                            _obscureConfirm
+                                                ? Icons.visibility_off_outlined
+                                                : Icons.visibility_outlined,
+                                            color: Colors.blueGrey,
+                                          ),
                                         ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.end,
+                                        mainAxisSize: MainAxisSize.max,
+                                        children: [
+                                          Checkbox(
+                                            value: _rememberMe,
+                                            onChanged: (v) => setState(
+                                              () => _rememberMe = v ?? true,
+                                            ),
+                                            activeColor: primary,
+                                            checkColor: Colors.white,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
+                                            ),
+                                            visualDensity:
+                                                VisualDensity.compact,
+                                            materialTapTargetSize:
+                                                MaterialTapTargetSize
+                                                    .shrinkWrap,
+                                          ),
+                                          const Text(
+                                            "Se souvenir de moi",
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: Color(0xFF1C1F30),
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
+                                ),
+                                const SizedBox(height: 6),
+                                _primaryButton(
+                                  label: "Inscription",
+                                  onPressed: () async {
+                                    if (formKey.currentState
+                                            ?.saveAndValidate() ??
+                                        false) {
+                                      final name =
+                                          formKey.currentState!.value['name']
+                                              ?.toString() ??
+                                          '';
+                                      final email =
+                                          formKey.currentState!.value['email']
+                                              ?.toString() ??
+                                          '';
+                                      if (_rememberMe) {
+                                        await Session.saveUser(
+                                          name,
+                                          email: email,
+                                        );
+                                      } else {
+                                        await Session.clearUser();
+                                      }
+                                      Get.offAll(
+                                        () => HomeScreen(userName: name),
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                "Déjà inscrit ? ",
+                                style: TextStyle(color: darkText, fontSize: 13),
                               ),
-                            ),
-                            const SizedBox(height: 6),
-                            _primaryButton(
-                              label: "Inscription",
-                              onPressed: () async {
-                                if (formKey.currentState?.saveAndValidate() ??
-                                    false) {
-                                  final name =
-                                      formKey.currentState!.value['name']
-                                          ?.toString() ??
-                                      '';
-                                  final email =
-                                      formKey.currentState!.value['email']
-                                          ?.toString() ??
-                                      '';
-                                  if (_rememberMe) {
-                                    await Session.saveUser(name, email: email);
-                                  } else {
-                                    await Session.clearUser();
-                                  }
-                                  Get.offAll(() => HomeScreen(userName: name));
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            "Déjà inscrit ? ",
-                            style: TextStyle(color: darkText, fontSize: 13),
+                              TextButton(
+                                onPressed: () {
+                                  Get.to(() => const LoginPage());
+                                },
+                                child: const Text(
+                                  "Connectez-vous",
+                                  style: TextStyle(fontSize: 13),
+                                ),
+                              ),
+                            ],
                           ),
-                          TextButton(
-                            onPressed: () {
-                              Get.to(() => const LoginPage());
-                            },
-                            child: const Text(
-                              "Connectez-vous",
-                              style: TextStyle(fontSize: 13),
-                            ),
-                          ),
+                          const SizedBox(height: 12),
                         ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -254,15 +321,20 @@ class _RegisterPageState extends State<RegisterPage> {
     FormFieldValidator<String>? validator,
     bool obscureText = false,
     Widget? suffix,
+    TextEditingController? controller,
+    FocusNode? focusNode,
   }) {
     const primary = Color(0xFF3B82F6);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: FormBuilderTextField(
+        controller: controller,
+        focusNode: focusNode,
         name: name,
         initialValue: initialValue,
         maxLines: maxLines,
         validator: validator,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
         obscureText: obscureText,
         decoration: InputDecoration(
           hintStyle: const TextStyle(fontSize: 14),
@@ -338,6 +410,95 @@ class _RegisterPageState extends State<RegisterPage> {
       width: size,
       height: size,
       decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+    );
+  }
+
+  String? _validatePassword(String? value) {
+    final pwd = value ?? '';
+    if (pwd.length < 8) return 'Au moins 8 caractères';
+    if (!RegExp(r'[a-z]').hasMatch(pwd)) return 'Ajoutez une minuscule';
+    if (!RegExp(r'[A-Z]').hasMatch(pwd)) return 'Ajoutez une majuscule';
+    if (!RegExp(r'\d').hasMatch(pwd)) return 'Ajoutez un chiffre';
+
+    return null;
+  }
+
+  String? _validateConfirmation(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Confirmez votre mot de passe';
+    }
+    if (value != _passwordController.text) {
+      return 'Les mots de passe ne correspondent pas';
+    }
+    return null;
+  }
+
+  _PasswordStrength _passwordStrength(String pwd) {
+    if (pwd.isEmpty) return _PasswordStrength.weak;
+    var score = 0;
+    final hasLower = RegExp(r'[a-z]').hasMatch(pwd);
+    final hasUpper = RegExp(r'[A-Z]').hasMatch(pwd);
+    final hasDigit = RegExp(r'\d').hasMatch(pwd);
+
+    if (pwd.length >= 4) score++;
+    if (pwd.length >= 8) score++;
+    if (hasLower && hasUpper) score++;
+
+    if (score <= 1) return _PasswordStrength.weak;
+    if (score == 2) return _PasswordStrength.medium;
+    return _PasswordStrength.strong;
+  }
+}
+
+enum _PasswordStrength { weak, medium, strong }
+
+class _PasswordStrengthIndicator extends StatelessWidget {
+  const _PasswordStrengthIndicator({
+    required this.strength,
+    required this.password,
+  });
+
+  final _PasswordStrength strength;
+  final String password;
+
+  @override
+  Widget build(BuildContext context) {
+    if (password.isEmpty) return const SizedBox.shrink();
+
+    final color = switch (strength) {
+      _PasswordStrength.weak => Colors.red,
+      _PasswordStrength.medium => Colors.orange,
+      _PasswordStrength.strong => Colors.green,
+    };
+    final label = switch (strength) {
+      _PasswordStrength.weak => 'Faible',
+      _PasswordStrength.medium => 'Moyen',
+      _PasswordStrength.strong => 'Fort',
+    };
+
+    return Row(
+      children: [
+        Text(
+          'Force:$label',
+          style: TextStyle(
+            color: color,
+            fontWeight: FontWeight.w700,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: LinearProgressIndicator(
+              minHeight: 6,
+              value: (strength.index + 1) / 3,
+              color: color,
+              backgroundColor: color.withOpacity(0.18),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

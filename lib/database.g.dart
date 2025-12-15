@@ -98,7 +98,7 @@ class _$AppDatabase extends AppDatabase {
       },
       onCreate: (database, version) async {
         await database.execute(
-            'CREATE TABLE IF NOT EXISTS `Tache` (`id` INTEGER, `userName` TEXT NOT NULL, `nom` TEXT NOT NULL, `statut` INTEGER NOT NULL, `startDate` TEXT NOT NULL, `endDate` TEXT NOT NULL, `description` TEXT NOT NULL, PRIMARY KEY (`id`))');
+            'CREATE TABLE IF NOT EXISTS `Tache` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `userName` TEXT NOT NULL, `nom` TEXT NOT NULL, `statut` INTEGER NOT NULL, `startDate` TEXT NOT NULL, `endDate` TEXT NOT NULL, `description` TEXT NOT NULL)');
         await database.execute(
             'CREATE TABLE IF NOT EXISTS `Subtache` (`id` INTEGER, `idTache` INTEGER, `nom` TEXT NOT NULL, `statut` INTEGER NOT NULL, PRIMARY KEY (`id`))');
 
@@ -271,7 +271,7 @@ class _$TacheDao extends TacheDao {
     String userName,
   ) {
     return _queryAdapter.queryStream(
-        'SELECT COUNT(*) FROM Tache WHERE datetime(endDate) < datetime(?1) AND statut = 0 AND userName = ?2',
+        'SELECT COUNT(*) FROM Tache WHERE datetime(COALESCE(endDate, startDate)) < datetime(?1) AND statut = 0 AND userName = ?2',
         mapper: (Map<String, Object?> row) => row.values.first as int,
         arguments: [now, userName],
         queryableName: 'Tache',

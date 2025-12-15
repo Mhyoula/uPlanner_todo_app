@@ -26,7 +26,9 @@ abstract class TacheDao {
   )
   Stream<int?> countScheduled(String today, String userName);
 
-  @Query('SELECT COUNT(*) FROM Tache WHERE datetime(endDate) < datetime(:now) AND statut = 0 AND userName = :userName')
+  @Query(
+    'SELECT COUNT(*) FROM Tache WHERE datetime(COALESCE(endDate, startDate)) < datetime(:now) AND statut = 0 AND userName = :userName',
+  )
   Stream<int?> countOverdue(String now, String userName);
 
   @Query('SELECT COUNT(*) FROM Tache WHERE statut = 0 AND userName = :userName')
