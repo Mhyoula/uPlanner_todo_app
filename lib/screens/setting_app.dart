@@ -66,7 +66,7 @@ class SettingApp extends StatelessWidget {
                   ),
                   subtitle: const Text('Réduit la luminosité de l’interface'),
                   value: controller.isDarkMode,
-                  onChanged: null, // décoché (présent seulement pour la forme)
+                  onChanged: (value) => controller.setDarkMode(value),
                   secondary: const Icon(Icons.brightness_6_outlined),
                 ),
               ),
@@ -107,7 +107,7 @@ class SettingApp extends StatelessWidget {
                               max: 1.3,
                               divisions: 9,
                               label: controller.textScale.toStringAsFixed(2),
-                              onChanged: null, // affichage seulement, aucune action
+                              onChanged: controller.setTextScale,
                             ),
                           ),
                           const Text('Grand'),

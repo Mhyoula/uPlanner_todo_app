@@ -23,21 +23,31 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     const primary = Color(0xFF3B82F6);
     const darkText = Color(0xFF1C1F30);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final scaffoldColor =
+        isDark ? const Color(0xFF0F111C) : const Color(0xFFEFF5FB);
+    final cardColor = isDark ? const Color(0xFF1B2233) : Colors.white;
+    final mutedText = isDark ? Colors.white70 : Colors.black54;
     final media = MediaQuery.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFEFF5FB),
+      backgroundColor: scaffoldColor,
       body: Stack(
         children: [
           Positioned(
             top: -media.size.height * 0.16,
             left: -media.size.width * 0.18,
-            child: _circle(primary.withOpacity(0.12), media.size.width * 0.7),
+            child: _circle(
+              isDark ? const Color(0xFF1F2740) : primary.withOpacity(0.12),
+              media.size.width * 0.7,
+            ),
           ),
           Positioned(
             bottom: -media.size.height * 0.14,
             right: -media.size.width * 0.16,
             child: _circle(
-              const Color(0xFF9EC5FF).withOpacity(0.26),
+              isDark
+                  ? const Color(0xFF1A1F33)
+                  : const Color(0xFF9EC5FF).withOpacity(0.26),
               media.size.width * 0.65,
             ),
           ),
@@ -72,7 +82,7 @@ class _LoginPageState extends State<LoginPage> {
                           Container(
                             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: cardColor,
                               borderRadius: BorderRadius.circular(16),
                               boxShadow: [
                                 BoxShadow(
@@ -85,22 +95,22 @@ class _LoginPageState extends State<LoginPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                const Text(
+                                Text(
                                   "Connectez-vous",
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
-                                    color: darkText,
+                                    color: isDark ? Colors.white : darkText,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
+                                Text(
                                   "Continuez pour accéder à vos tâches",
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.black54,
+                                    color: mutedText,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -110,6 +120,7 @@ class _LoginPageState extends State<LoginPage> {
                                   child: Column(
                                     children: [
                                       _textField(
+                                        context: context,
                                         icone: Icons.email_outlined,
                                         name: "email",
                                         labelText: "Email",
@@ -123,6 +134,7 @@ class _LoginPageState extends State<LoginPage> {
                                       const SizedBox(height: 5),
 
                                       _textField(
+                                        context: context,
                                         icone: Icons.lock_outline,
                                         name: "password",
                                         labelText: "Mot de passe",
@@ -157,14 +169,15 @@ class _LoginPageState extends State<LoginPage> {
                                       tapTargetSize:
                                           MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    child: const Text(
-                                      "Mot de passe oublié ?",
-                                      style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                  child: Text(
+                                    "Mot de passe oublié ?",
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark ? Colors.blue.shade200 : null,
                                     ),
                                   ),
+                                ),
                                 ),
                                 const SizedBox(height: 6),
                                 _primaryButton(
@@ -177,6 +190,10 @@ class _LoginPageState extends State<LoginPage> {
                                     final enteredEmail = formKey
                                         .currentState!
                                         .value['email']
+                                        ?.toString();
+                                    final enteredPassword = formKey
+                                        .currentState!
+                                        .value['password']
                                         ?.toString();
                                     if (enteredEmail == null) return;
                                     final userName =
@@ -201,8 +218,30 @@ class _LoginPageState extends State<LoginPage> {
                                       );
                                       return;
                                     }
+                                    final passwordOk =
+                                        await Session.validatePassword(
+                                      enteredEmail,
+                                      enteredPassword ?? '',
+                                    );
+                                    if (!passwordOk) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: const Text(
+                                            "Mot de passe incorrect",
+                                          ),
+                                          behavior: SnackBarBehavior.floating,
+                                          backgroundColor: Colors.redAccent,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                        ),
+                                      );
+                                      return;
+                                    }
                                     if (_rememberMe) {
-                                      await Session.saveUser(
+                                      await Session.rememberUser(
                                         userName,
                                         email: enteredEmail,
                                       );
@@ -237,13 +276,15 @@ class _LoginPageState extends State<LoginPage> {
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),
                                       const SizedBox(width: 6),
-                                      const Text(
+                                      Text(
                                         "Se souvenir de moi",
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 10,
-                                          color: Color(0xFF1C1F30),
+                                          color: isDark
+                                              ? Colors.white70
+                                              : const Color(0xFF1C1F30),
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
@@ -258,17 +299,25 @@ class _LoginPageState extends State<LoginPage> {
                             mainAxisAlignment: MainAxisAlignment.center,
 
                             children: [
-                              const Text(
+                              Text(
                                 "Pas de compte ? ",
-                                style: TextStyle(color: darkText, fontSize: 13),
+                                style: TextStyle(
+                                  color: isDark ? Colors.white70 : darkText,
+                                  fontSize: 13,
+                                ),
                               ),
                               TextButton(
                                 onPressed: () {
                                   Get.to(() => const RegisterPage());
                                 },
-                                child: const Text(
+                                child: Text(
                                   "Inscrivez-vous",
-                                  style: TextStyle(fontSize: 13),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: isDark
+                                        ? Colors.blue.shade200
+                                        : primary,
+                                  ),
                                 ),
                               ),
                             ],
@@ -288,6 +337,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _textField({
+    required BuildContext context,
     required icone,
     required String name,
     required String labelText,
@@ -298,6 +348,11 @@ class _LoginPageState extends State<LoginPage> {
     Widget? suffix,
   }) {
     const primary = Color(0xFF3B82F6);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final fillColor = isDark ? const Color(0xFF12172A) : const Color(0xFFF7F9FC);
+    final borderColor = isDark ? Colors.white24 : const Color(0xFFE0E6EE);
+    final focusedColor = isDark ? Colors.blueAccent : primary;
+    final labelColor = isDark ? Colors.white70 : Colors.black54;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: FormBuilderTextField(
@@ -309,18 +364,18 @@ class _LoginPageState extends State<LoginPage> {
         decoration: InputDecoration(
           hintStyle: const TextStyle(fontSize: 14),
           filled: true,
-          fillColor: const Color(0xFFF7F9FC),
+          fillColor: fillColor,
           prefixIcon: Icon(icone, color: primary),
           suffixIcon: suffix,
           labelText: labelText,
-          labelStyle: const TextStyle(color: Colors.black54, fontSize: 13),
+          labelStyle: TextStyle(color: labelColor, fontSize: 13),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE0E6EE)),
+            borderSide: BorderSide(color: borderColor),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: primary, width: 1.4),
+            borderSide: BorderSide(color: focusedColor, width: 1.4),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 13,

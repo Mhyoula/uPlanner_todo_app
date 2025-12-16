@@ -52,19 +52,20 @@ class MainApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en'), Locale('fr')],
-          theme: lightTheme.copyWith(
-            textTheme: lightTheme.textTheme.apply(
-              fontSizeFactor: settingsController.textScale,
-            ),
-          ),
-          darkTheme: darkTheme.copyWith(
-            textTheme: darkTheme.textTheme.apply(
-              fontSizeFactor: settingsController.textScale,
-            ),
-          ),
+          theme: lightTheme,
+          darkTheme: darkTheme,
           themeMode: settingsController.isDarkMode
               ? ThemeMode.dark
               : ThemeMode.light,
+          builder: (context, child) {
+            final media = MediaQuery.of(context);
+            return MediaQuery(
+              data: media.copyWith(
+                textScaler: TextScaler.linear(settingsController.textScale),
+              ),
+              child: child ?? const SizedBox.shrink(),
+            );
+          },
           home: const SplashScreen(),
         );
       },

@@ -34,6 +34,7 @@ class _HomeScreenState extends State<HomeScreen>
   Timer? _nowTimer;
   String _searchQuery = '';
   String _activeFilter = 'today';
+  String ?_displayName;
   String get _filterTitle {
     switch (_activeFilter) {
       case 'scheduled':
@@ -43,7 +44,7 @@ class _HomeScreenState extends State<HomeScreen>
       case 'done':
         return "Tâches terminées";
       case 'all':
-        return "Tâches";
+        return "Toutes les tâches";
       case 'today':
       default:
         return "Tâches du jour";
@@ -51,7 +52,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   String get _initial {
-    final trimmed = widget.userName.trim();
+    final trimmed = (_displayName ?? widget.userName).trim();
     return trimmed.isNotEmpty ? trimmed[0].toUpperCase() : '?';
   }
 
@@ -60,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
 
     _controller = AnimationController(vsync: this);
+    _displayName = widget.userName;
     _nowSnapshot = DateTime.now();
     _nowTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       setState(() {
@@ -74,6 +76,21 @@ class _HomeScreenState extends State<HomeScreen>
     _searchController.dispose();
     _nowTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _openProfile() async {
+    final email = await Session.loadEmail() ?? 'Non renseigné';
+    final result = await Get.to<Map<String, String>?>(
+      () => ProfileUser(
+        userName: _displayName ?? widget.userName,
+        email: email,
+      ),
+    );
+    if (result != null && mounted) {
+      setState(() {
+        _displayName = result['name'] ?? _displayName;
+      });
+    }
   }
 
   @override
@@ -105,15 +122,19 @@ class _HomeScreenState extends State<HomeScreen>
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 22,
-                    backgroundColor: const Color(0xFF3B82F6).withOpacity(0.18),
-                    child: Text(
-                      _initial,
-                      style: const TextStyle(
-                        color: Color(0xFF1C1F30),
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
+                  GestureDetector(
+                    onTap: _openProfile,
+                    child: CircleAvatar(
+                      radius: 22,
+                      backgroundColor:
+                          const Color(0xFF3B82F6).withOpacity(0.18),
+                      child: Text(
+                        _initial,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : const Color(0xFF1C1F30),
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                        ),
                       ),
                     ),
                   ),
@@ -121,16 +142,16 @@ class _HomeScreenState extends State<HomeScreen>
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         "Bonjour !",
                         style: TextStyle(
-                          color: Colors.black54,
+                          color: isDark ? Colors.white70 : Colors.black54,
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
                       ),
                       Text(
-                        widget.userName,
+                         _displayName ?? widget.userName,
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -158,28 +179,23 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               const SizedBox(height: 16),
               RichText(
-                text: const TextSpan(
-                  text: "Vous avez ",
+                text: TextSpan(
+                  text: "Vous avez des tâches",
                   style: TextStyle(
-                    color: Colors.black87,
+                    color: isDark ? Colors.white : Colors.black87,
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
                   ),
-                  children: [
-                    TextSpan(
-                      text: "des tâches",
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
+                  
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 "Restons concentrés et terminons-les",
-                style: TextStyle(fontSize: 11, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
               ),
             ],
           ),
@@ -190,20 +206,23 @@ class _HomeScreenState extends State<HomeScreen>
         shape: null,
         notchMargin: 0,
         elevation: 8,
-        color: Colors.white,
+        color: isDark ? const Color(0xFF141624) : Colors.white,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               IconButton(
-                icon: const Icon(Icons.home_outlined, color: Color(0xFF3B82F6)),
+                icon: Icon(
+                  Icons.home_outlined,
+                  color: isDark ? Colors.white : const Color(0xFF3B82F6),
+                ),
                 onPressed: () {},
               ),
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.list_alt_outlined,
-                  color: Color(0xFF64748B),
+                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
                 ),
                 onPressed: () => _showTaskListSheet(context, widget.userName),
               ),
@@ -235,16 +254,17 @@ class _HomeScreenState extends State<HomeScreen>
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.person, color: Color(0xFF64748B)),
-                onPressed: () async {
-                  final email = await Session.loadEmail() ?? 'Non renseigné';
-                  Get.to(
-                    () => ProfileUser(userName: widget.userName, email: email),
-                  );
-                },
+                icon: Icon(
+                  Icons.person,
+                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                ),
+                onPressed: _openProfile,
               ),
               IconButton(
-                icon: const Icon(Icons.settings, color: Color(0xFF64748B)),
+                icon: Icon(
+                  Icons.settings,
+                  color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                ),
                 onPressed: () => Get.to(() => const SettingApp()),
               ),
             ],
@@ -358,6 +378,7 @@ class _HomeScreenState extends State<HomeScreen>
                               icon: Icons.access_time,
                               width: boxWidth,
                               selected: isSelected,
+                              isDark: isDark,
                               onTap: () =>
                                   setState(() => _activeFilter = 'today'),
                             );
@@ -373,11 +394,12 @@ class _HomeScreenState extends State<HomeScreen>
                             final isSelected = _activeFilter == 'scheduled';
                             return createBox(
                               color: const Color(0xFF9CA3AF),
-                              title: "Prevues",
+                              title: "Prévues",
                               value: (snap.data ?? 0).toString(),
                               icon: Icons.schedule_outlined,
                               width: boxWidth,
                               selected: isSelected,
+                              isDark: isDark,
                               onTap: () =>
                                   setState(() => _activeFilter = 'scheduled'),
                             );
@@ -394,6 +416,7 @@ class _HomeScreenState extends State<HomeScreen>
                               icon: Icons.list_alt_outlined,
                               width: boxWidth,
                               selected: isSelected,
+                              isDark: isDark,
                               onTap: () =>
                                   setState(() => _activeFilter = 'all'),
                             );
@@ -409,6 +432,7 @@ class _HomeScreenState extends State<HomeScreen>
                               icon: Icons.check_circle_outline,
                               width: boxWidth,
                               selected: isSelected,
+                              isDark: isDark,
                               onTap: () =>
                                   setState(() => _activeFilter = 'done'),
                             );
@@ -424,6 +448,7 @@ class _HomeScreenState extends State<HomeScreen>
                               icon: Icons.av_timer_outlined,
                               width: boxWidth,
                               selected: isSelected,
+                              isDark: isDark,
                               onTap: () =>
                                   setState(() => _activeFilter = 'overdue'),
                             );
@@ -441,8 +466,8 @@ class _HomeScreenState extends State<HomeScreen>
                       alignment: Alignment.centerLeft,
                       child: Text(
                         _filterTitle,
-                        style: const TextStyle(
-                          color: Colors.black,
+                        style: TextStyle(
+                          color: isDark ? Colors.white : Colors.black,
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
                         ),
@@ -450,13 +475,13 @@ class _HomeScreenState extends State<HomeScreen>
                     ),
                   ),
                   if (filteredTasks.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 40),
                       child: Center(
                         child: Text(
-                          "Aucune tache",
+                          "Aucune tâche",
                           style: TextStyle(
-                            color: Colors.black54,
+                            color: isDark ? Colors.white54 : Colors.black54,
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
                           ),
@@ -468,8 +493,11 @@ class _HomeScreenState extends State<HomeScreen>
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: filteredTasks.length,
-                      itemBuilder: (context, i) =>
-                          _buildDismissibleTask(filteredTasks[i], now),
+                      itemBuilder: (context, i) => _buildDismissibleTask(
+                        filteredTasks[i],
+                        now,
+                        isDark,
+                      ),
                     ),
                 ],
               ),
@@ -488,6 +516,7 @@ class _HomeScreenState extends State<HomeScreen>
     double width = 140,
     bool selected = false,
     VoidCallback? onTap,
+    bool isDark = false,
   }) {
     bool isHovering = false;
     bool isPressed = false;
@@ -508,34 +537,38 @@ class _HomeScreenState extends State<HomeScreen>
               scale: (isHovering || selected || isPressed) ? 1.03 : 1.0,
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: width,
-                height: 80,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  gradient: LinearGradient(
-                    colors: [
-                      color.withOpacity(selected ? 0.2 : 0.16),
-                      Colors.white,
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: color.withOpacity(
-                        (isHovering || selected || isPressed) ? 0.28 : 0.18,
-                      ),
-                      blurRadius: (isHovering || selected || isPressed)
-                          ? 16
-                          : 10,
-                      offset: const Offset(0, 4),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: width,
+              height: 80,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: LinearGradient(
+                  colors: [
+                    color.withOpacity(
+                      isDark ? (selected ? 0.36 : 0.24) : (selected ? 0.2 : 0.16),
                     ),
+                    isDark ? const Color(0xFF1E1F2C) : Colors.white,
                   ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                child: Column(
+                boxShadow: [
+                  BoxShadow(
+                    color: isDark
+                        ? Colors.black.withOpacity(
+                            (isHovering || selected || isPressed) ? 0.6 : 0.45,
+                          )
+                        : color.withOpacity(
+                            (isHovering || selected || isPressed) ? 0.28 : 0.18,
+                          ),
+                    blurRadius: (isHovering || selected || isPressed) ? 20 : 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -546,27 +579,31 @@ class _HomeScreenState extends State<HomeScreen>
                           height: 28,
                           width: 28,
                           decoration: BoxDecoration(
-                            color: color.withOpacity(0.3),
+                            color: color.withOpacity(isDark ? 0.28 : 0.3),
                             borderRadius: BorderRadius.circular(9),
                           ),
-                          child: Icon(icon, size: 16, color: color),
+                          child: Icon(
+                            icon,
+                            size: 16,
+                            color: isDark ? Colors.white : color,
+                          ),
                         ),
                         Text(
                           value,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Colors.black,
+                            color: isDark ? Colors.white : Colors.black,
                           ),
                         ),
                       ],
                     ),
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: isDark ? Colors.white70 : Colors.black87,
                       ),
                     ),
                   ],
@@ -610,6 +647,7 @@ class _HomeScreenState extends State<HomeScreen>
       StatefulBuilder(
         builder: (BuildContext context, setState) {
           final media = MediaQuery.of(context);
+          final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
           return Container(
             padding: const EdgeInsets.all(12),
             constraints: BoxConstraints(maxHeight: media.size.height * 1),
@@ -629,16 +667,16 @@ class _HomeScreenState extends State<HomeScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      "Ajouter une tache",
+                      "Ajouter une tâche",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: isDarkTheme ? Colors.white : Colors.black87,
                       ),
                     ),
-                    createTextField(name: "nom", labelText: "nom de la tache"),
+                    createTextField(name: "nom", labelText: "nom de la tâche"),
                     createTextField(
                       name: "description",
-                      labelText: "description de la tache",
+                      labelText: "description de la tâche",
                     ),
                     FormBuilderDateTimePicker(
                       name: "startDate",
@@ -675,7 +713,7 @@ class _HomeScreenState extends State<HomeScreen>
                             value["description"],
                           ),
                         );
-                        _showSuccessSnack('Tache créée avec succès');
+                        _showSuccessSnack('Tâche créée avec succès');
                         formKey.currentState!.reset();
                         setState(() {});
                         Get.back();
@@ -700,6 +738,7 @@ class _HomeScreenState extends State<HomeScreen>
       StatefulBuilder(
         builder: (BuildContext context, setState) {
           final media = MediaQuery.of(context);
+          final isDarkTheme = Theme.of(context).brightness == Brightness.dark;
           return Container(
             padding: const EdgeInsets.all(15),
             constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
@@ -722,7 +761,7 @@ class _HomeScreenState extends State<HomeScreen>
                       "Modifier la tache",
                       style: TextStyle(
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87,
+                        color: isDarkTheme ? Colors.white : Colors.black87,
                       ),
                     ),
                     createTextField(
@@ -773,7 +812,7 @@ class _HomeScreenState extends State<HomeScreen>
                             value['description'],
                           ),
                         );
-                        _showSuccessSnack('Tache mise à jour avec succès');
+                        _showSuccessSnack('Tâche mise à jour avec succès');
                         setState(() {});
                         Get.back();
                       },
@@ -796,11 +835,11 @@ class _HomeScreenState extends State<HomeScreen>
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text("Ajouter une sous tache", style: TextStyle(fontSize: 14)),
+          title: Text("Ajouter une sous tâche", style: TextStyle(fontSize: 14)),
           content: TextField(
             controller: controller,
             decoration: InputDecoration(
-              hintText: "Nom de la sous tache",
+              hintText: "Nom de la sous tâche",
               hintStyle: TextStyle(fontSize: 11),
             ),
           ),
@@ -875,11 +914,19 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget creatItem(IconData icone, String titre) {
+  Widget creatItem(
+    IconData icone,
+    String titre, {
+    Color color = Colors.black87,
+  }) {
     return Row(
       children: [
-        Icon(icone, size: 15),
-        Text(titre, style: TextStyle(color: Colors.black87, fontSize: 10)),
+        Icon(icone, size: 15, color: color),
+        const SizedBox(width: 4),
+        Text(
+          titre,
+          style: TextStyle(color: color, fontSize: 10),
+        ),
       ],
     );
   }
@@ -954,7 +1001,7 @@ class _HomeScreenState extends State<HomeScreen>
         tache.description,
       ),
     );
-    _showSuccessSnack('Tache supprimée avec succès');
+    _showSuccessSnack('Tâche supprimée avec succès');
     setState(() {});
     return true;
   }
@@ -965,13 +1012,13 @@ class _HomeScreenState extends State<HomeScreen>
     return !tache.statut && referenceDate.isBefore(referenceNow);
   }
 
-  Widget _buildDismissibleTask(Tache tache, DateTime now) {
+  Widget _buildDismissibleTask(Tache tache, DateTime now, bool isDark) {
     return Dismissible(
       key: ValueKey('task-${tache.id ?? tache.nom}-${tache.startDate}'),
       direction: DismissDirection.endToStart,
       background: _deleteBackground(),
       confirmDismiss: (_) => _confirmDeleteTask(tache),
-      child: createCard(tache: tache, now: now),
+      child: createCard(tache: tache, now: now, isDark: isDark),
     );
   }
 
@@ -1002,9 +1049,16 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  Widget createCard({required Tache tache, required DateTime now}) {
+  Widget createCard({
+    required Tache tache,
+    required DateTime now,
+    required bool isDark,
+  }) {
     final isExpanded = _expandedTaskId == tache.id;
     final bool isOverdue = _isTaskOverdue(tache, now);
+    final cardColor = isDark ? const Color(0xFF1F2333) : Colors.blue.shade50;
+    final textColor = isDark ? Colors.white : Colors.black;
+    final subtitleColor = isDark ? Colors.white70 : Colors.black87;
     return Padding(
       padding: EdgeInsetsGeometry.symmetric(horizontal: 10, vertical: 6),
       child: GestureDetector(
@@ -1017,8 +1071,11 @@ class _HomeScreenState extends State<HomeScreen>
           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           constraints: BoxConstraints(minHeight: 72),
           decoration: BoxDecoration(
-            color: Colors.blue.shade50,
+            color: cardColor,
             borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: isDark ? Colors.white12 : Colors.transparent,
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1038,16 +1095,24 @@ class _HomeScreenState extends State<HomeScreen>
                   children: [
                     Row(
                       children: [
-                        creatItem(Icons.calendar_month, tache.dateFormatted),
+                        creatItem(
+                          Icons.calendar_month,
+                          tache.dateFormatted,
+                          color: subtitleColor,
+                        ),
                         const SizedBox(width: 12),
-                        creatItem(Icons.timer, tache.timeFormatted),
+                        creatItem(
+                          Icons.timer,
+                          tache.timeFormatted,
+                          color: subtitleColor,
+                        ),
                         const Spacer(),
                         Icon(
                           isExpanded
                               ? Icons.keyboard_arrow_up
                               : Icons.keyboard_arrow_down,
                           size: 18,
-                          color: Colors.black54,
+                          color: subtitleColor,
                         ),
                       ],
                     ),
@@ -1055,7 +1120,7 @@ class _HomeScreenState extends State<HomeScreen>
                     Text(
                       tache.nom,
                       style: TextStyle(
-                        color: Colors.black,
+                        color: textColor,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1069,13 +1134,17 @@ class _HomeScreenState extends State<HomeScreen>
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade100,
+                            color: isDark
+                                ? Colors.red.withOpacity(0.3)
+                                : Colors.red.shade100,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
+                          child: Text(
                             "En retard",
                             style: TextStyle(
-                              color: Colors.redAccent,
+                              color: isDark
+                                  ? Colors.red.shade200
+                                  : Colors.redAccent,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1127,8 +1196,10 @@ class _HomeScreenState extends State<HomeScreen>
                                               4,
                                             ),
                                           ),
-                                          side: const BorderSide(
-                                            color: Colors.black54,
+                                          side: BorderSide(
+                                            color: isDark
+                                                ? Colors.white54
+                                                : Colors.black54,
                                             width: 1.3,
                                           ),
                                           activeColor: Colors.green,
@@ -1141,15 +1212,19 @@ class _HomeScreenState extends State<HomeScreen>
                                         Expanded(
                                           child: Text(
                                             subtasks[i]!.nom,
-                                            style:
-                                                const TextStyle(fontSize: 13),
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              color: textColor,
+                                            ),
                                           ),
                                         ),
                                         PopupMenuButton<int>(
-                                          icon: const Icon(
+                                          icon: Icon(
                                             Icons.more_vert,
                                             size: 18,
-                                            color: Colors.black54,
+                                            color: isDark
+                                                ? Colors.white70
+                                                : Colors.black54,
                                           ),
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(
@@ -1216,20 +1291,27 @@ class _HomeScreenState extends State<HomeScreen>
                         icon: Icon(Icons.add, size: 16),
                         label: Text(
                           "Ajouter sous-tache",
-                          style: TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: isDark ? Colors.blue.shade200 : null,
+                          ),
                         ),
                         style: TextButton.styleFrom(
                           padding: EdgeInsets.zero,
                           minimumSize: Size(0, 26),
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          foregroundColor: Colors.blueAccent,
+                          foregroundColor:
+                              isDark ? Colors.blue.shade200 : Colors.blueAccent,
                         ),
                       ),
                   ],
                 ),
               ),
               PopupMenuButton(
-                icon: Icon(Icons.more_horiz_rounded),
+                icon: Icon(
+                  Icons.more_horiz_rounded,
+                  color: isDark ? Colors.white70 : Colors.black54,
+                ),
                 onSelected: (value) async {
                   if (value == 2) {
                     await _confirmDeleteTask(tache);
@@ -1388,19 +1470,24 @@ void _showTaskListSheet(BuildContext context, String userName) {
     builder: (BuildContext ctx) {
       return StatefulBuilder(
         builder: (context, setModalState) {
+          final isDarkTheme = Theme.of(ctx).brightness == Brightness.dark;
           final days = List.generate(30, (i) {
             final d = DateTime.now().add(Duration(days: i));
             return DateTime(d.year, d.month, d.day);
           });
           return Container(
             height: MediaQuery.of(ctx).size.height * 0.86,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFFEFF4FF), Color(0xFFF6F8FF)],
+                colors: isDarkTheme
+                    ? const [Color(0xFF0F1321), Color(0xFF161B2E)]
+                    : const [Color(0xFFEFF4FF), Color(0xFFF6F8FF)],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
             ),
             child: SafeArea(
               top: false,
@@ -1418,11 +1505,12 @@ void _showTaskListSheet(BuildContext context, String userName) {
                           onPressed: () => Navigator.of(ctx).pop(),
                         ),
                         const SizedBox(width: 4),
-                        const Text(
+                        Text(
                           "Mes tâches",
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w800,
+                            color: isDarkTheme ? Colors.white : Colors.black,
                           ),
                         ),
                       ],
@@ -1501,6 +1589,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                     hasTasks: daysWithTasks.any(
                                       (d) => sameDay(d, days[i]),
                                     ),
+                                    isDark: isDarkTheme,
                                     onTap: () => setModalState(
                                       () => selectedDate = days[i],
                                     ),
@@ -1518,9 +1607,16 @@ void _showTaskListSheet(BuildContext context, String userName) {
                             children: [
                               dayScroller,
                               const SizedBox(height: 12),
-                              const Expanded(
+                              Expanded(
                                 child: Center(
-                                  child: Text("Aucune tâche pour ce jour"),
+                                  child: Text(
+                                    "Aucune tâche pour ce jour",
+                                    style: TextStyle(
+                                      color: isDarkTheme
+                                          ? Colors.white70
+                                          : Colors.black87,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1532,10 +1628,19 @@ void _showTaskListSheet(BuildContext context, String userName) {
                           final start = t.startDateParsed ?? now;
                           final end = t.endDateParsed ?? start;
                           final isOverdue = end.isBefore(now) && !t.statut;
+                          if (isDarkTheme) {
+                            if (t.statut) return const Color(0xFF1E3227);
+                            if (isOverdue) return const Color(0xFF3C1F1F);
+                            if (start.isAfter(now)) {
+                              return const Color(0xFF1F2943);
+                            }
+                            return const Color(0xFF352820);
+                          }
                           if (t.statut) return const Color(0xFFE8F7ED);
                           if (isOverdue) return const Color(0xFFFBE7E0);
-                          if (start.isAfter(now))
+                          if (start.isAfter(now)) {
                             return const Color(0xFFE6F0FF);
+                          }
                           return const Color(0xFFFDF0E3);
                         }
 
@@ -1560,6 +1665,31 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                           'hh:mm a',
                                         ).format(t.startDateParsed!)
                                       : '';
+                                  final textPrimary = isDarkTheme
+                                      ? Colors.white
+                                      : const Color(0xFF1F2933);
+                                  final textSecondary = isDarkTheme
+                                      ? Colors.white70
+                                      : const Color(0xFF4B5563);
+                                  final descColor = isDarkTheme
+                                      ? Colors.white60
+                                      : const Color(0xFF6B7280);
+                                  final dotColor = isDarkTheme
+                                      ? Colors.blue.shade200
+                                      : const Color(0xFF4B7BEC);
+                                  final lineColor = isDarkTheme
+                                      ? Colors.white12
+                                      : const Color(0xFFE5E7EB);
+                                  final statusBg = isDarkTheme
+                                      ? Colors.white.withOpacity(0.12)
+                                      : Colors.white.withOpacity(0.9);
+                                  final statusColor = t.statut
+                                      ? (isDarkTheme
+                                          ? Colors.greenAccent
+                                          : const Color(0xFF2F855A))
+                                      : (isDarkTheme
+                                          ? Colors.white70
+                                          : const Color(0xFF6B7280));
                                   final isLast = index == filtered.length - 1;
                                   return Padding(
                                     padding: const EdgeInsets.only(bottom: 14),
@@ -1573,7 +1703,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                               width: 8,
                                               height: 8,
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFF4B7BEC),
+                                                color: dotColor,
                                                 shape: BoxShape.circle,
                                               ),
                                             ),
@@ -1581,7 +1711,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                               Container(
                                                 width: 2,
                                                 height: 60,
-                                                color: const Color(0xFFE5E7EB),
+                                                color: lineColor,
                                               ),
                                           ],
                                         ),
@@ -1617,25 +1747,21 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                     children: [
                                                       Text(
                                                         t.nom,
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontSize: 16,
                                                           fontWeight:
                                                               FontWeight.w700,
-                                                          color: Color(
-                                                            0xFF1F2933,
-                                                          ),
+                                                          color: textPrimary,
                                                         ),
                                                       ),
                                                       const SizedBox(height: 4),
                                                       Text(
                                                         timeLabel,
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontSize: 13,
                                                           fontWeight:
                                                               FontWeight.w600,
-                                                          color: Color(
-                                                            0xFF4B5563,
-                                                          ),
+                                                          color: textSecondary,
                                                         ),
                                                       ),
                                                       if (t
@@ -1644,28 +1770,24 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                         const SizedBox(
                                                           height: 4,
                                                         ),
-                                                        Text(
-                                                          t.description,
-                                                          maxLines: 2,
-                                                          overflow: TextOverflow
-                                                              .ellipsis,
-                                                          style:
-                                                              const TextStyle(
+                                                       Text(
+                                                         t.description,
+                                                         maxLines: 2,
+                                                         overflow: TextOverflow
+                                                             .ellipsis,
+                                                          style: TextStyle(
                                                                 fontSize: 12,
-                                                                color: Color(
-                                                                  0xFF6B7280,
-                                                                ),
+                                                                color:
+                                                                    descColor,
                                                               ),
                                                         ),
                                                       ],
                                                       const SizedBox(height: 6),
                                                       Text(
                                                         t.dateFormatted,
-                                                        style: const TextStyle(
+                                                        style: TextStyle(
                                                           fontSize: 12,
-                                                          color: Color(
-                                                            0xFF4B5563,
-                                                          ),
+                                                          color: textSecondary,
                                                         ),
                                                       ),
                                                     ],
@@ -1682,8 +1804,7 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                             vertical: 5,
                                                           ),
                                                       decoration: BoxDecoration(
-                                                        color: Colors.white
-                                                            .withOpacity(0.9),
+                                                        color: statusBg,
                                                         borderRadius:
                                                             BorderRadius.circular(
                                                               12,
@@ -1697,21 +1818,15 @@ void _showTaskListSheet(BuildContext context, String userName) {
                                                           fontSize: 12,
                                                           fontWeight:
                                                               FontWeight.w600,
-                                                          color: t.statut
-                                                              ? const Color(
-                                                                  0xFF2F855A,
-                                                                )
-                                                              : const Color(
-                                                                  0xFF6B7280,
-                                                                ),
+                                                          color: statusColor,
                                                         ),
                                                       ),
                                                     ),
                                                     const SizedBox(height: 12),
-                                                    const Icon(
+                                                    Icon(
                                                       Icons.more_horiz,
                                                       size: 18,
-                                                      color: Color(0xFF6B7280),
+                                                      color: textSecondary,
                                                     ),
                                                   ],
                                                 ),
@@ -1745,12 +1860,14 @@ class _DayChip extends StatelessWidget {
   final bool selected;
   final bool hasTasks;
   final VoidCallback onTap;
+  final bool isDark;
 
   const _DayChip({
     required this.date,
     required this.selected,
     required this.hasTasks,
     required this.onTap,
+    this.isDark = false,
   });
 
   @override
@@ -1763,17 +1880,23 @@ class _DayChip extends StatelessWidget {
         duration: const Duration(milliseconds: 180),
         width: 58,
         decoration: BoxDecoration(
-          color: selected ? Colors.blue.shade100 : Colors.white,
+          color: selected
+              ? (isDark
+                  ? Colors.blue.shade200.withOpacity(0.22)
+                  : Colors.blue.shade100)
+              : (isDark ? const Color(0xFF1A2032) : Colors.white),
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black12.withOpacity(0.05),
+              color: Colors.black12.withOpacity(isDark ? 0.2 : 0.05),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
           ],
           border: Border.all(
-            color: selected ? Colors.blue : Colors.transparent,
+            color: selected
+                ? (isDark ? Colors.blueAccent : Colors.blue)
+                : Colors.transparent,
             width: 1.2,
           ),
         ),
@@ -1786,7 +1909,9 @@ class _DayChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 8,
                 fontWeight: FontWeight.w600,
-                color: selected ? Colors.blue.shade900 : Colors.black54,
+                color: selected
+                    ? (isDark ? Colors.white : Colors.blue.shade900)
+                    : (isDark ? Colors.white70 : Colors.black54),
                 height: 1.0,
               ),
             ),
@@ -1796,7 +1921,9 @@ class _DayChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 7,
                 fontWeight: FontWeight.w700,
-                color: selected ? Colors.blue.shade900 : Colors.black87,
+                color: selected
+                    ? (isDark ? Colors.white : Colors.blue.shade900)
+                    : (isDark ? Colors.white : Colors.black87),
                 height: 1.0,
               ),
             ),
@@ -1806,7 +1933,9 @@ class _DayChip extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
-                color: selected ? Colors.blue.shade900 : Colors.black87,
+                color: selected
+                    ? (isDark ? Colors.white : Colors.blue.shade900)
+                    : (isDark ? Colors.white : Colors.black87),
                 height: 1.0,
               ),
             ),
@@ -1816,7 +1945,7 @@ class _DayChip extends StatelessWidget {
                 height: 2,
                 width: 12,
                 decoration: BoxDecoration(
-                  color: Colors.blue.shade700,
+                  color: isDark ? Colors.blue.shade200 : Colors.blue.shade700,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
